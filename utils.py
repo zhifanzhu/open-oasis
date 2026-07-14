@@ -6,8 +6,9 @@ Action format derived from VPT https://github.com/openai/Video-Pre-Training
 import math
 import torch
 from torch import nn
-from torchvision.io import read_image, read_video
+from torchvision.io import read_image
 from torchvision.transforms.functional import resize
+from video_io import read_video
 from einops import rearrange
 from typing import Mapping, Sequence
 
@@ -92,7 +93,7 @@ def load_prompt(path, video_offset=None, n_prompt_frames=1):
         # add frame dimension
         prompt = rearrange(prompt, "c h w -> 1 c h w")
     elif path.lower().split(".")[-1] in VIDEO_EXTENSIONS:
-        prompt = read_video(path, pts_unit="sec")[0]
+        prompt = read_video(path)
         if video_offset is not None:
             prompt = prompt[video_offset:]
         prompt = prompt[:n_prompt_frames]

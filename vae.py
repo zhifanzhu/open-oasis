@@ -243,7 +243,7 @@ class AutoencoderKL(nn.Module):
             nn.init.constant_(m.bias, 0.0)
             nn.init.constant_(m.weight, 1.0)
 
-    def patchify(self, x):
+    def patchify(self, x):  # Unused function
         # patchify
         bsz, _, h, w = x.shape
         x = x.reshape(

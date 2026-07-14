@@ -6,7 +6,7 @@ References:
 import torch
 from dit import DiT_models
 from vae import VAE_models
-from torchvision.io import read_video, write_video
+from video_io import write_video
 from utils import load_prompt, load_actions, sigmoid_beta_schedule
 from tqdm import tqdm
 from einops import rearrange
@@ -60,7 +60,7 @@ def main(args):
         n_prompt_frames=n_prompt_frames,
     )
     # get input action stream
-    actions = load_actions(args.actions_path, action_offset=args.video_offset)[:, :total_frames]
+    actions = load_actions(args.actions_path, action_offset=args.video_offset)[:, :total_frames]  # (1, 32, 25)
 
     # sampling inputs
     x = x.to(device)
@@ -75,7 +75,7 @@ def main(args):
         with autocast("cuda", dtype=torch.half):
             x = vae.encode(x * 2 - 1).mean * scaling_factor
     x = rearrange(x, "(b t) (h w) c -> b t c h w", t=n_prompt_frames, h=H // vae.patch_size, w=W // vae.patch_size)
-    x = x[:, :n_prompt_frames]
+    x = x[:, :n_prompt_frames]  # (B=1, T=1, C=16, H=360/20=18, W=640/20=32)
 
     # get alphas
     betas = sigmoid_beta_schedule(max_noise_level).float().to(device)
@@ -194,6 +194,9 @@ if __name__ == "__main__":
     parse.add_argument("--ddim-steps", type=int, help="How many DDIM steps?", default=10)
 
     args = parse.parse_args()
+    for label, path in (("Oasis checkpoint", args.oasis_ckpt), ("VAE checkpoint", args.vae_ckpt)):
+        if not os.path.isfile(path):
+            parse.error(f"{label} not found: {path}. Download it as described in README.md or pass its path explicitly.")
     print("inference args:")
     pprint(vars(args))
     main(args)
